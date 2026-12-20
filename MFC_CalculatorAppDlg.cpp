@@ -322,6 +322,7 @@ void CMFCCalculatorAppDlg::AppendToDisplay(const CString& str)
 	if(m_bErrorState) {
 		m_editDisplay.SetWindowText(_T(""));
 		m_bErrorState = false;
+		dotcount = 0;
 	}
 	
 	CString text;
