@@ -23,6 +23,8 @@ public:
 	enum { IDD = IDD_MFC_CALCULATORAPP_DIALOG };
 #endif
 
+private:
+	bool m_bErrorState; // Flag to indicate if an error has occurred
 protected:
 	virtual void DoDataExchange(CDataExchange* pDX);	// DDX/DDV support
 	static int dotcount;

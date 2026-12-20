@@ -119,7 +119,7 @@ BOOL CMFCCalculatorAppDlg::OnInitDialog()
 	//  when the application's main window is not a dialog
 	SetIcon(m_hIcon, TRUE);			// Set big icon
 	SetIcon(m_hIcon, FALSE);		// Set small icon
-
+	m_bErrorState = false;
 	// TODO: Add extra initialization here
 
 	return TRUE;  // return TRUE  unless you set the focus to a control
@@ -198,14 +198,41 @@ double CMFCCalculatorAppDlg::EvaluateExpression(const std::string& expression, b
 
 		// If current character is a number, push it to the 'values' stack
 		if (isdigit(static_cast<unsigned char>(expression[i])) || expression[i] == '.') {
-			std::stringstream ss;
-			while (i < expression.length() && (isdigit(static_cast<unsigned char>(expression[i])) || expression[i] == '.')) {
-				ss << expression[i++];
+			
+			size_t start = i;
+			int dots = 0;
+			bool hasDigit = false;
+
+			while (i < expression.length() && 
+				  (isdigit(static_cast<unsigned char>(expression[i])) || 
+				   expression[i] == '.')) 
+			{
+				if (expression[i] == '.') 
+					++dots;
+				else
+					hasDigit = true;
+				++i;
 			}
-			double value = 0.0;
-			ss >> value;
-			values.push(value);
-			i--; // Since we increment `i` in the loop, we need to decrement it.
+			
+			// Validation: Reject invalid "."
+			if (dots > 1 || !hasDigit) {
+				success = false;
+				throw std::runtime_error("Malformed number");
+			}
+
+			//Parse the number and push to stack
+			std::string numbStr = expression.substr(start, i - start);
+			
+			try
+			{
+				values.push(std::stod(numbStr));
+			}
+			catch (const std::exception&)
+			{
+				success = false;
+				throw std::runtime_error("Invalid number format");
+			}
+			--i;
 		}
 		// If current character is an operator
 		else if (expression[i] == '+' || expression[i] == '-' ||
@@ -292,6 +319,11 @@ HCURSOR CMFCCalculatorAppDlg::OnQueryDragIcon()
 
 void CMFCCalculatorAppDlg::AppendToDisplay(const CString& str)
 {
+	if(m_bErrorState) {
+		m_editDisplay.SetWindowText(_T(""));
+		m_bErrorState = false;
+	}
+	
 	CString text;
 	m_editDisplay.GetWindowText(text);
 	text += str;
@@ -324,20 +356,24 @@ void CMFCCalculatorAppDlg::OnBnClickedButtonEqual()
 			resultStr.Format(_T("%g"), result);
 			m_editDisplay.SetWindowText(resultStr);
 			dotcount = 0;  // Reset decimal counter for new number
+			m_bErrorState = false;
 		}
 		else
 		{
 			m_editDisplay.SetWindowText(_T("Error"));
+			m_bErrorState = true;
 		}
 	}
 	catch (const std::exception& ex)
 	{
 		CString errorMsg(ex.what());
 		m_editDisplay.SetWindowText(errorMsg);
+		m_bErrorState = true;
 	}
 	catch (...)
 	{
 		m_editDisplay.SetWindowText(_T("Error"));
+		m_bErrorState = true;
 	}
 }
 
@@ -429,4 +465,5 @@ void CMFCCalculatorAppDlg::OnBnClickedButtonClear()
 {
 	m_editDisplay.SetWindowText(_T(""));
 	dotcount = 0;  // Reset decimal counter for new number
+	m_bErrorState = false; // Reset error state when clearing the display
 }
