@@ -8,6 +8,8 @@
 #include "MFC_CalculatorAppDlg.h"
 #include "afxdialogex.h"
 #include "stdlib.h"
+#include <cmath>
+#include <charconv>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -331,6 +333,32 @@ void CMFCCalculatorAppDlg::AppendToDisplay(const CString& str)
 	m_editDisplay.SetWindowText(text);
 }
 
+CString CMFCCalculatorAppDlg::FormatResult(double result)
+{
+	// Handle special cases
+	if (std::isnan(result))
+		return _T("NaN");
+	if (std::isinf(result))
+		return result > 0 ? _T("Infinity") : _T("-Infinity");
+
+	// Handle near-zero values
+	if (std::abs(result) < 1e-15)
+		return _T("0");
+
+	// Format with 6 significant digits
+	char buffer[64];
+	sprintf_s(buffer, sizeof(buffer), "%.6g", result);
+	CString resultStr(buffer);
+
+	// Remove trailing zeros only for decimal (non-scientific) notation
+	if (resultStr.Find('.') != -1 && resultStr.Find('e') == -1)
+	{
+		resultStr.TrimRight('0');
+		resultStr.TrimRight('.');  // Remove decimal point if no fractional part
+	}
+
+	return resultStr;
+}
 void CMFCCalculatorAppDlg::OnBnClickedButtonEqual()
 {
 	CString expression;
@@ -352,9 +380,8 @@ void CMFCCalculatorAppDlg::OnBnClickedButtonEqual()
 
 		if (success)
 		{
-			// Convert result back to CString and display it
-			CString resultStr;
-			resultStr.Format(_T("%g"), result);
+			// Convert result back to CString and display it with proper formatting
+			CString resultStr = FormatResult(result);
 			m_editDisplay.SetWindowText(resultStr);
 			dotcount = 0;  // Reset decimal counter for new number
 			m_bErrorState = false;

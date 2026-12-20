@@ -18,6 +18,7 @@ public:
 	double EvaluateExpression(const std::string& expression, bool& success);
 	int GetPrecedence(char op);
 	double ApplyOperation(double a, double b, char op);
+	CString FormatResult(double result);
 	// Dialog Data
 #ifdef AFX_DESIGN_TIME
 	enum { IDD = IDD_MFC_CALCULATORAPP_DIALOG };
