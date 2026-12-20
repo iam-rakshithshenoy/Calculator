@@ -455,6 +455,11 @@ void CMFCCalculatorAppDlg::OnBnClickedButtonDivide()
 
 void CMFCCalculatorAppDlg::OnBnClickedButtonDecimal()
 {
+	if (m_bErrorState) {          // start fresh after an error
+		m_editDisplay.SetWindowText(_T(""));
+		m_bErrorState = false;
+		dotcount = 0;
+	}
 	if (dotcount == 0)
 	{
 		AppendToDisplay(_T("."));
